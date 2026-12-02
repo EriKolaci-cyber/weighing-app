@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ζύγιση</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5f5f7;--card:#fff;--tx:#1d1d1f;--mut:#86868b;--ac:#1d1d1f;--acx:#fff;--bd:#e5e5ea;--ok:#248a4d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b0b0c;--card:#1c1c1e;--tx:#f5f5f7;--mut:#8e8e93;--ac:#f5f5f7;--acx:#1d1d1f;--bd:#2c2c2e;--ok:#32d27a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b0b0c;--card:#1c1c1e;--tx:#f5f5f7;--mut:#8e8e93;--ac:#f5f5f7;--acx:#1d1d1f;--bd:#2c2c2e;--ok:#32d27a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:12px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1;padding:12px 6px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
+nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:14px}
+h2{margin:4px 0 8px;font-size:30px;line-height:1.15}
+input,textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+input.big{font-size:28px;text-align:center}
+textarea{min-height:150px}
+label{display:block;margin:10px 0 4px;font-weight:600}
+.row{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;padding:14px;border:0;border-radius:12px;background:var(--ac);color:var(--acx);font:inherit;font-weight:600}
+.btn.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.net{font-size:22px;text-align:center;margin-top:10px;min-height:32px;color:var(--ok);font-weight:700}
+.err{color:#c0392b}
+ul{list-style:none;padding:0;margin:0}
+li{padding:6px 0;border-bottom:1px solid var(--bd)}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+<main>
+<nav>
+<button data-t="w">Ζύγιση</button>
+<button data-t="f">Τελική λίστα</button>
+<button data-t="s">Ρυθμίσεις</button>
+</nav>
+<div id="v"></div>
+<form name="zygisi" method="POST" data-netlify="true" hidden><input name="form-name" value="zygisi"><textarea name="lista"></textarea><input name="hmeromhnia"></form>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const KEY="zygisi-v1";
+const TG_PROXY=""; /* URL of your Cloudflare Worker that sends to Telegram (keeps the bot token secret) */
+const TG_TOKEN="9106799696:AAGmUwt4wKEsLE2PRC93G1_SnUxuAcnOfLg",TG_CHAT="-5491110818";
+const DB_URL=""; /* demo: add your own Firebase Realtime Database URL to enable sync */
+let S={blondTxt:"",darkTxt:"",tb:"38",td:"27,1",ts:"25,2",special:"Special A, Special B",rec:{},hist:[],fin:[],prev:[],extras:[],last:{},fruit:{},first:"B"};
+const DEFAULT_DARK=["Product D1 — 120,5 γρ.", "Product D2 — 85,2 γρ.", "Product D3 — 60 γρ.", "Product D4 — 140,8 γρ.", "Product D5 — 33,4 γρ.", "SHOT Demo One = 20,5", "SHOT Demo Two = 31,3", "Special A — 95 γρ.", "Special B — 110,4 γρ."].join("\n");
+let tab="w",armed=false,unlocked=false;const SETTINGS_PIN="1234"; /* demo PIN */
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+const DEFAULT_BLOND=["Product B1 — 300 γρ.", "Product B2 — 212,7 γρ.", "Product B3 — 150,5 γρ.", "Product B4 — 74,8 γρ."].join("\n");
+if(!S.blondTxt||!S.blondTxt.trim())S.blondTxt=DEFAULT_BLOND;
+if(!S.darkTxt||!S.darkTxt.trim())S.darkTxt=DEFAULT_DARK;
+if(!S.mig)S.mig=["m1","m2","m3","m4"];
+if(S.small===undefined)S.small="";
+try{const mid=id=>{const i=String(id).indexOf("|");return i<0?id:id.slice(0,i+1)+cl(id.slice(i+1));};const nr={};for(const k in S.rec)nr[mid(k)]=S.rec[k];S.rec=nr;S.hist.forEach(h=>{h.id=mid(h.id);});S.fin.forEach(f=>{f.id=mid(f.id);f.name=cl(f.name);});S.prev=S.prev.map(cl);}catch(e){}
+let pt=null,synced=false;
+function vid(){let v="";try{v=localStorage.getItem("zygisi-vid")||"";if(!v){v="v"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem("zygisi-vid",v);}}catch(e){v="anon";}return v;}
+function dbu(){return DB_URL.replace(/\/$/,"")+"/demo/"+vid()+".json";}
+async function push(){if(!DB_URL)return;try{await fetch(dbu(),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({blondTxt:S.blondTxt,darkTxt:S.darkTxt,small:S.small||"",special:S.special||""})});}catch(e){}}
+async function pull(){if(!DB_URL)return;try{const r=await fetch(dbu());if(!r.ok)return;const d=await r.json();synced=true;if(d&&typeof d.darkTxt==="string"){S.blondTxt=d.blondTxt||"";S.darkTxt=d.darkTxt;if(typeof d.small==="string")S.small=d.small;if(typeof d.special==="string"&&d.special)S.special=d.special;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}else{await push();}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(DB_URL&&synced){clearTimeout(pt);pt=setTimeout(push,1200);}}
+function num(s){const n=parseFloat(String(s).trim().replace(",","."));return isFinite(n)?Math.round(n*10):NaN;}
+function fmt(t){const neg=t<0;t=Math.abs(t);const s=t%10===0?String(t/10):(t/10).toFixed(1).replace(".",",");return(neg?"-":"")+s;}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+function cl(n){return String(n).replace(/\s*[—–-]\s*[\d.,]+\s*γρ\.?\s*$/i,"").trim();}
+function parse(txt,g){return txt.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{
+ const i=l.lastIndexOf("=");let name=l,fixed=null;
+ if(i>0){const f=num(l.slice(i+1));if(!isNaN(f)){name=l.slice(0,i).trim();fixed=f;}}
+ const m=name.match(/[—–-]\s*([\d.,]+)\s*γρ\.?\s*$/i);const pv=m?num(m[1]):NaN;name=cl(name);return{id:g+"|"+name,g,name,fixed,pv};});}
+function items(){const x=S.extras||[];const ex=g=>x.filter(e=>e.g===g).map(e=>({id:e.id,g:e.g,name:e.name,fixed:null}));const b=parse(S.blondTxt,"B").concat(ex("B")),d=parse(S.darkTxt,"D").concat(ex("D"));return S.first==="D"?d.concat(b):b.concat(d);}
+function prevSet(){return new Set(S.prev.map(n=>n.toLowerCase()));}
+function pending(){const p=prevSet(),fin=new Set(S.fin.map(f=>f.id));
+ return items().filter(it=>!(it.id in S.rec)&&!fin.has(it.id));}
+function tareFor(it){
+ if(it.g==="B"){const sm=(S.small||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);return sm.includes(it.name.toLowerCase())?num(S.td):num(S.tb);}
+ const sp=S.special.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+ const n=it.name.toLowerCase();
+ return sp.some(x=>n.includes(x))?num(S.ts):num(S.td);}
+function setTab(t){if(t!=="s")unlocked=false;tab=t;armed=false;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));render();}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+
+function viewPin(){$("#v").innerHTML='<div class="card"><b>Ρυθμίσεις</b><label>Κωδικός</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><div class="net err" id="pe"></div><div class="row"><button class="btn" id="pk">Άνοιγμα</button></div></div>';const go=()=>{if($("#pin").value===SETTINGS_PIN){unlocked=true;render();}else{$("#pe").textContent="Λάθος κωδικός";$("#pin").value="";}};$("#pk").onclick=go;$("#pin").onkeydown=e=>{if(e.key==="Enter")go();};$("#pin").focus();}
+function render(){if(tab==="s"&&!unlocked){viewPin();return;}({w:viewW,f:viewF,s:viewS})[tab]();}
+
+function viewW(){
+ const all=items().length,pend=pending(),cur=pend[0];
+ let h="";
+ if(!all){$("#v").innerHTML='<div class="card">Πρώτα βάλε τις λίστες προϊόντων στις <b>Ρυθμίσεις</b>.</div>';return;}
+ if(!cur){h='<div class="card"><h2>Τελείωσαν όλα</h2><p class="mut">Δες την τελική λίστα.</p></div>';}
+ else{
+  const tare=tareFor(cur),done=all-pend.length;
+  h='<div class="card"><div class="mut">'+(cur.g==="B"?"Ξανθά":"Dark")+" · "+(done+1)+" από "+all+'</div><h2>'+esc(cur.name)+'</h2>'+pwHtml(cur);
+  if(cur.fixed!==null){
+   h+='<p>Σταθερό βάρος: <b>'+fmt(cur.fixed)+' γρ.</b></p><div class="row"><button class="btn" id="okfix">Καταγραφή</button><button class="btn sec" id="end">Τελείωσε</button></div>';
+  }else{
+   h+='<label>Μικτό βάρος ζυγαριάς (γρ.)</label><input class="big" id="g" inputmode="decimal" autocomplete="off" placeholder="0">'+
+   '<div class="mut" style="text-align:center;margin-top:6px">Απόβαρο: '+fmt(tare)+' γρ.</div><div class="net" id="net"></div>'+
+   '<div class="row"><button class="btn" id="ok">Καταγραφή</button><button class="btn sec" id="end">Τελείωσε</button></div>';
+  }
+  h+='</div>';
+ }
+ const recd=shown();
+ if(recd.length||S.fin.length||S.hist.length){
+  h+='<div class="card"><b>Μέχρι τώρα</b><ul>'+recd.map(it=>'<li>'+esc(it.name)+' — '+fmt(S.rec[it.id])+' γρ.</li>').join("")+'</ul>'+
+  (S.fin.length?'<p class="mut">Τελείωσε: '+S.fin.map(f=>esc(f.name)).join(", ")+'</p>':"")+
+  '<div class="row"><button class="btn sec" id="undo">Αναίρεση τελευταίου</button></div></div>';
+ }
+ h+=fruitCard();h+='<div class="card"><b>+ Έξτρα προϊόν</b><label>Κατηγορία</label><select id="eg" style="width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)"><option value="B">Ξανθά</option><option value="D">Dark</option></select><label>Όνομα</label><input id="en" autocomplete="off"><label>Μικτό βάρος (γρ.)</label><input id="ew" inputmode="decimal" autocomplete="off"><div class="net" id="enet"></div><div class="row"><button class="btn" id="eadd">Καταγραφή έξτρα</button></div></div>';
+ h=orderCard()+h;$("#v").innerHTML=h;bindFruit();
+ const eg=$("#eg"),en=$("#en"),ew=$("#ew"),enet=$("#enet");
+ const ecalc=()=>{const v=num(ew.value);if(isNaN(v)){enet.textContent="";return null;}const n=v-tareFor({g:eg.value,name:en.value});enet.innerHTML=n<0?'<span class="err">Μικρότερο από το απόβαρο</span>':"Καθαρό: "+fmt(n)+" γρ.";return n;};
+ ew.oninput=ecalc;en.oninput=ecalc;eg.onchange=ecalc;
+ $("#eadd").onclick=()=>{const name=en.value.trim(),n=ecalc();if(!name||n===null||n<0)return;const ex=items().find(it=>it.g===eg.value&&it.fixed===null&&it.name.toLowerCase()===name.toLowerCase());if(ex){S.hist.push({t:"o",id:ex.id,old:S.rec[ex.id]});S.rec[ex.id]=n;save();render();return;}{const k=eg.value==="B"?"blondTxt":"darkTxt";if(!S[k].split("\n").some(l=>l.trim().toLowerCase()===name.toLowerCase()))S[k]=(S[k].trim()?S[k].replace(/\s+$/,"")+"\n":"")+name;const pid=eg.value+"|"+name;S.rec[pid]=n;S.hist.push({t:"r",id:pid});save();render();return;}const id="X"+Date.now();S.extras.push({id,g:eg.value,name});S.rec[id]=n;S.hist.push({t:"x",id});save();render();};
+ if(!cur)return;
+ const tare=tareFor(cur);
+ const rec=net=>{S.rec[cur.id]=net;S.hist.push({t:"r",id:cur.id});save();render();};
+ if(cur.fixed!==null){$("#okfix").onclick=()=>rec(cur.fixed);}
+ else{
+  const g=$("#g"),net=$("#net");
+  const calc=()=>{const v=num(g.value);if(isNaN(v)){net.textContent="";return null;}
+   const n=v-tare;net.innerHTML=n<0?'<span class="err">Μικρότερο από το απόβαρο</span>':"Καθαρό: "+fmt(n)+" γρ.";return n;};
+  g.oninput=calc;
+  const go=()=>{const n=calc();if(n===null||n<0)return;rec(n);};
+  $("#ok").onclick=go;g.onkeydown=e=>{if(e.key==="Enter")go();};
+  g.focus();
+ }
+ $("#end").onclick=()=>{if(cur.g==="D"){const ls=S.darkTxt.split("\n");const i=ls.findIndex(l=>{const p=parse(l,"D")[0];return p&&p.name===cur.name;});if(i>=0){const line=ls[i];ls.splice(i,1);S.darkTxt=ls.join("\n");S.hist.push({t:"d",line,i});}save();render();return;}S.fin.push({id:cur.id,name:cur.name});S.hist.push({t:"f",id:cur.id});save();render();};
+ const u=$("#undo");if(u)u.onclick=undo;
+}
+function undo(){const h=S.hist.pop();if(!h)return;
+ if(h.t==="r")delete S.rec[h.id];else if(h.t==="x"){delete S.rec[h.id];S.extras=S.extras.filter(e=>e.id!==h.id);}else if(h.t==="o"){if(h.old===undefined)delete S.rec[h.id];else S.rec[h.id]=h.old;}else if(h.t==="d"){const ls=S.darkTxt.split("\n");ls.splice(h.i,0,h.line);S.darkTxt=ls.join("\n");}else S.fin=S.fin.filter(f=>f.id!==h.id);
+ save();render();}
+
+function fruitSimple(){const f=S.fruit||{};const v=k=>esc(f[k]||"").replace(/"/g,"&quot;");const yn=k=>'<div class="row" style="margin:4px 0"><button class="btn'+(f[k]==="Ναι"?"":" sec")+'" data-k="'+k+'" data-v="Ναι">Έχουν: Ναι</button><button class="btn'+(f[k]==="Όχι"?"":" sec")+'" data-k="'+k+'" data-v="Όχι">Όχι</button></div>';const row=(n,h,a,b)=>'<div style="margin-top:10px"><b>'+n+'</b><div class="row" style="margin-top:4px"><div style="flex:1"><div class="mut">Έτοιμα</div><input id="'+a+'" inputmode="numeric" placeholder="0" value="'+v(a)+'" autocomplete="off"></div><div style="flex:1"><div class="mut">Πετάχτηκαν</div><input id="'+b+'" inputmode="numeric" placeholder="0" value="'+v(b)+'" autocomplete="off"></div></div></div>';return'<div class="card"><b>Φρούτ μπολ</b>'+row("Ανανάς","ha","rana","tana")+row("Γκρέιπφρουτ","hg","rgr","tgr")+'</div>';}
+function fruitInner(){return fruitInnerNew();}
+function fruitInnerNew(){const f=S.fruit||{};const yn=(k,v)=>'<div class="row" style="margin:6px 0"><button class="btn'+(v==="Ναι"?"":" sec")+'" data-k="'+k+'" data-v="Ναι">Ναι</button><button class="btn'+(v==="Όχι"?"":" sec")+'" data-k="'+k+'" data-v="Όχι">Όχι</button></div>';const nm=(id,l,v)=>'<label>'+l+'</label><input id="'+id+'" inputmode="numeric" value="'+esc(v||"").replace(/"/g,"&quot;")+'" placeholder="0" autocomplete="off">';let h='<div class="card"><b>Φρούτ μπολ</b><label>Έχει φρούτα έτοιμα;</label>'+yn("fr",f.fr);if(f.fr==="Ναι")h+=nm("rana","Έτοιμοι ανανάδες (πόσοι)",f.rana)+nm("rgr","Έτοιμα γκρέιπφρουτ (πόσα)",f.rgr);if(f.fr==="Όχι"){h+='<label>Πετάξαμε φρούτα;</label>'+yn("th",f.th);if(f.th==="Ναι")h+=nm("tana","Πετάχτηκαν ανανάδες (πόσοι)",f.tana)+nm("tgr","Πετάχτηκαν γκρέιπφρουτ (πόσα)",f.tgr);h+='<label>Έχουμε άλλα, που δεν είναι έτοιμα;</label>'+yn("nr",f.nr);if(f.nr==="Ναι")h+=nm("nana","Όχι έτοιμοι ανανάδες (πόσοι)",f.nana)+nm("ngr","Όχι έτοιμα γκρέιπφρουτ (πόσα)",f.ngr);}return h+'</div>';}
+function fruitInnerOld(){const f=S.fruit||{};const yn=(k,v)=>'<div class="row" style="margin:6px 0"><button class="btn'+(v==="Ναι"?"":" sec")+'" data-k="'+k+'" data-v="Ναι">Ναι</button><button class="btn'+(v==="Όχι"?"":" sec")+'" data-k="'+k+'" data-v="Όχι">Όχι</button></div>';const nm=(id,l,v)=>'<label>'+l+'</label><input id="'+id+'" inputmode="numeric" value="'+esc(v||"").replace(/"/g,"&quot;")+'" autocomplete="off">';let h='<div class="card"><b>Φρούτ μπολ</b><label>Έχει φρούτα έτοιμα;</label>'+yn("fr",f.fr);if(f.fr==="Ναι")h+=nm("rana","Έτοιμοι ανανάδες (πόσοι)",f.rana)+nm("rgr","Έτοιμα γκρέιπφρουτ (πόσα)",f.rgr);h+='<label>Πετάξαμε φρούτα;</label>'+yn("th",f.th);if(f.th==="Ναι")h+=nm("tana","Πετάχτηκαν ανανάδες (πόσοι)",f.tana)+nm("tgr","Πετάχτηκαν γκρέιπφρουτ (πόσα)",f.tgr);return h+'</div>';}
+function fruitCard(){return'<div id="fruit">'+fruitInner()+'</div>';}
+function bindFr(){const c=$("#fruit");if(!c)return;if(!S.fruit)S.fruit={};c.querySelectorAll("button[data-k]").forEach(b=>{b.onclick=()=>{S.fruit[b.dataset.k]=b.dataset.v;save();c.innerHTML=fruitInner();bindFr();};});["rana","rgr","tana","tgr","nana","ngr"].forEach(id=>{const e=$("#"+id);if(e)e.oninput=()=>{S.fruit[id]=e.value;save();};});}
+function fruitCardOld(){const f=S.fruit||{};const ip=(id,l,v,ph)=>'<label>'+l+'</label><input id="'+id+'" value="'+esc(v||"").replace(/"/g,"&quot;")+'" placeholder="'+ph+'" autocomplete="off">';return'<div class="card"><b>Φρούτ μπολ</b>'+ip("fr","Έχει φρούτα έτοιμα; (ναι / όχι)",f.ready,"")+ip("fq","Πόσα έτοιμα",f.qty,"")+ip("fa","Πετάξαμε ανανά; Πόσους",f.ana,"π.χ. 1 ή όχι")+ip("fg","Πετάξαμε γκρέιπφρουτ; Πόσα",f.grape,"π.χ. 2 ή όχι")+'</div>';}
+function orderCard(){const f=S.first==="D"?"D":"B";return'<div class="row" style="margin:0 0 12px"><button class="btn'+(f==="B"?"":" sec")+'" id="ob">Ξεκινά με ξανθά</button><button class="btn'+(f==="D"?"":" sec")+'" id="od">Ξεκινά με Dark</button></div>';}
+function bindFruit(){[["ob","B"],["od","D"]].forEach(([id,v])=>{const e=$("#"+id);if(e)e.onclick=()=>{S.first=v;save();render();};});if(!S.fruit)S.fruit={};bindFr();[].forEach(([id,k])=>{const e=$("#"+id);if(e)e.oninput=()=>{S.fruit[k]=e.value;save();};});}
+function prevW(it){if(typeof it.pv==="number"&&!isNaN(it.pv))return it.pv;const v=S.last&&S.last[it.name.toLowerCase()];return typeof v==="number"?v:undefined;}
+function bake(){const upd=(txt,g)=>txt.split("\n").map(l=>{if(!l.trim()||l.includes("="))return l;const nm=cl(l);const id=g+"|"+nm;return id in S.rec?nm+" — "+fmt(S.rec[id])+" γρ.":l;}).join("\n");S.blondTxt=upd(S.blondTxt,"B");S.darkTxt=upd(S.darkTxt,"D");}
+function pwHtml(it){return"";const k=it.name.toLowerCase();const v=S.last&&typeof S.last[k]==="number"?S.last[k]:it.pv;if(typeof v!=="number"||isNaN(v))return"";return'<div class="mut" style="font-size:18px">Προηγούμενη φορά: <b>'+fmt(v)+' γρ.</b></div>';}
+function shown(){const r=items().filter(it=>it.id in S.rec);return r.filter(it=>!r.some(o=>o!==it&&o.name.toLowerCase()===it.name.toLowerCase()&&((o.id[0]==="X"&&it.id[0]!=="X")||(o.id[0]===it.id[0]&&r.indexOf(o)>r.indexOf(it)))));}
+function fruitLines(){const f=S.fruit||{};const L=[];const q=(a,g)=>"ανανάς: "+(a||0)+", γκρέιπφρουτ: "+(g||0);const yn=(v,a,g)=>v==="Ναι"?"ναι — "+q(a,g):v==="Όχι"?"όχι":"δεν συμπληρώθηκε";L.push("Έτοιμα φρούτα: "+yn(f.fr,f.rana,f.rgr));if(f.fr==="Όχι"){L.push("Πετάξαμε φρούτα: "+yn(f.th,f.tana,f.tgr));L.push("Άλλα, όχι έτοιμα: "+yn(f.nr,f.nana,f.ngr));}return L;}
+function finalParts(){const d=new Date().toLocaleDateString("el-GR");const rows=g=>shown().filter(it=>it.g===g).map(it=>it.name+" — "+fmt(S.rec[it.id])+" γρ.");const fin=S.fin.filter(x=>String(x.id).startsWith("B|")).map(x=>x.name);const f=S.fruit||{};const hasF=!!(f.fr||f.th||f.nr);const rows2=g=>shown().filter(it=>it.g===g).map(it=>{let s=it.name+" — "+fmt(S.rec[it.id])+" γρ.";const pv=prevW(it);if(typeof pv==="number"&&!isNaN(pv)){const df=S.rec[it.id]-pv;if(Math.abs(df)>=40)s+=" ("+(df>0?"+":"")+fmt(df)+")";}return s;});const b=rows2("B"),dk=rows2("D");const l=[];if(b.length||fin.length){l.push("Ξανθά",...b);if(fin.length)l.push("","Τελείωσε: "+fin.join(", "));}if(dk.length){if(l.length)l.push("");l.push("Dark",...dk);}if(hasF){if(l.length)l.push("");l.push("Φρούτ μπολ:",...fruitLines());}if(!l.length)return [];l.push("","Ημερομηνία: "+d);return [l.join("\n")];}
+function finalPartsOld(){const d=new Date().toLocaleDateString("el-GR");const rows=g=>shown().filter(it=>it.g===g).map(it=>it.name+" — "+fmt(S.rec[it.id])+" γρ.");const fin=S.fin.filter(x=>String(x.id).startsWith("B|")).map(x=>x.name);const f=S.fruit||{};const hasF=!!(f.fr||f.th||f.nr);const b=rows("B"),dk=rows("D");const P=[];if(b.length||fin.length){const l=["Ξανθά",...b];if(fin.length)l.push("","Τελείωσε: "+fin.join(", "));l.push("","Ημερομηνία: "+d);P.push(l.join("\n"));}if(dk.length||hasF){const l=["Dark",...dk];if(hasF)l.push("","Φρούτ μπολ:",...fruitLines());l.push("","Ημερομηνία: "+d);P.push(l.join("\n"));}return P;}
+function finalText(){return finalParts().join("\n\n");}
+function finalTextOld(){
+ const l=shown().map(it=>it.name+" — "+fmt(S.rec[it.id])+" γρ.");
+ if(S.fin.length)l.push("","Τελείωσε: "+S.fin.map(f=>f.name).join(", "));
+ 
+ const f=S.fruit||{},fr=[["Έτοιμα φρούτα",f.fr==="Ναι"?"ναι — ανανάς: "+(f.rana||0)+", γκρέιπφρουτ: "+(f.rgr||0):f.fr==="Όχι"?"όχι":""],["Πετάξαμε φρούτα",f.fr!=="Όχι"?null:f.th==="Ναι"?"ναι — ανανάς: "+(f.tana||0)+", γκρέιπφρουτ: "+(f.tgr||0):f.th==="Όχι"?"όχι":""],["Άλλα, όχι έτοιμα",f.fr!=="Όχι"?null:f.nr==="Ναι"?"ναι — ανανάς: "+(f.nana||0)+", γκρέιπφρουτ: "+(f.ngr||0):f.nr==="Όχι"?"όχι":""]].filter(x=>x[1]!==null).map(x=>[x[0],x[1]||"δεν συμπληρώθηκε"]);const n=k=>(f[k]&&String(f[k]).trim())||"0";const yv=x=>x==="Ναι"?"ναι":x==="Όχι"?"όχι":"δεν συμπληρώθηκε";if(!l.length&&!f.fr&&!f.th)return "";if(fr.length)l.push("","Φρούτ μπολ:",...fr.map(x=>x[0]+": "+x[1]));
+ l.push("","Ημερομηνία: "+new Date().toLocaleDateString("el-GR"));
+ return l.join("\n").trim();}
+function viewF(){
+ const t=finalText();
+ $("#v").innerHTML=(t?finalParts().map(p=>'<div class="card"><pre>'+esc(p)+'</pre></div>').join(""):'<div class="card"><span class="mut">Δεν έχει καταγραφεί τίποτα ακόμα.</span></div>')+'<div style="display:none">'+
+ '</div><div class="row"><button class="btn" id="cp">Αντιγραφή</button></div><div class="row"><button class="btn" id="sd">Αποστολή</button></div><div class="mut" id="sm2" style="margin-top:6px"></div>'+
+ '<div class="card" style="margin-top:12px"><div class="mut">Όταν τελειώσεις τη μέρα: τα προϊόντα που τελείωσαν δεν θα ξαναμπούν σε επόμενες ζυγίσεις.</div>'+
+ '<div class="row"><button class="btn sec" id="nd">'+(armed?"Σίγουρα; Πάτα ξανά":"Νέα ζύγιση / νέα ημέρα")+'</button></div></div>';
+ $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(t);$("#cp").textContent="Αντιγράφηκε";}catch(e){const r=document.createRange();const n=$("#ft");if(n){r.selectNodeContents(n);const s=getSelection();s.removeAllRanges();s.addRange(r);}$("#cp").textContent="Επιλέχθηκε — αντίγραψέ το";}};
+ const msg=m=>{$("#sm2").textContent=m;};
+ $("#sd").onclick=async()=>{if(!t){msg("Δεν υπάρχει τίποτα να σταλεί.");return;}msg("Αποστολή…");if(TG_PROXY){try{let ok=true,desc="";for(const part of finalParts()){const r=await fetch(TG_PROXY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:part})});const j=await r.json();if(!j.ok){ok=false;desc=j.description||"";break;}}msg(ok?"Στάλθηκε στο Telegram ✓":"Δεν στάλθηκε: "+(desc||"άγνωστο σφάλμα"));}catch(e){msg("Δεν στάλθηκε: "+(e&&e.message?e.message:"σφάλμα δικτύου"));}return;}if(TG_TOKEN&&TG_CHAT){try{let j={ok:true},cid=TG_CHAT;const send=async(c,x)=>{const r=await fetch("https://api.telegram.org/bot"+TG_TOKEN+"/sendMessage",{method:"POST",body:new URLSearchParams({chat_id:c,text:x})});return await r.json();};for(const part of finalParts()){let jj=await send(cid,"🧪 Demo\n"+part);if(!jj.ok&&jj.parameters&&jj.parameters.migrate_to_chat_id){cid=String(jj.parameters.migrate_to_chat_id);jj=await send(cid,"🧪 Demo\n"+part);}if(!jj.ok){j=jj;break;}}msg(j.ok?"Στάλθηκε στο Telegram ✓"+(cid!==TG_CHAT?" (νέο chat id: "+cid+")":""):"Δεν στάλθηκε: "+(j.description||"άγνωστο σφάλμα"));}catch(e){msg("Δεν στάλθηκε: "+(e&&e.message?e.message:"σφάλμα δικτύου"));}return;}msg("Demo: η αποστολή στο Telegram είναι απενεργοποιημένη. Χρησιμοποίησε την Αντιγραφή.");return;try{const r=await fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({"form-name":"zygisi",lista:t,hmeromhnia:new Date().toLocaleDateString("el-GR")}).toString()});msg(r.ok?"Στάλθηκε ✓":"Δεν στάλθηκε. Χρησιμοποίησε την Κοινοποίηση.");}catch(e){msg("Δεν στάλθηκε. Χρησιμοποίησε την Κοινοποίηση.");}};
+ $("#nd").onclick=()=>{if(!armed){armed=true;viewF();return;}
+  const p=new Set(S.prev);S.fin.forEach(f=>p.add(f.name));S.prev=[...p];bake();shown().forEach(it=>{S.last[it.name.toLowerCase()]=S.rec[it.id];});S.rec={};S.hist=[];S.fin=[];S.extras=[];S.fruit={};save();armed=false;setTab("w");};
+}
+
+function viewS(){
+ $("#v").innerHTML='<div class="card"><label>Ξανθά (ένα προϊόν ανά γραμμή, με τη σειρά)</label><textarea id="a"></textarea>'+
+ '<label>Dark (με τη σειρά). Για SHOT με σταθερό βάρος γράψε: <i>Όνομα = βάρος</i></label><textarea id="b"></textarea>'+
+ '<div class="g3"><div><label>Απόβαρο ξανθά</label><input id="tb" inputmode="decimal"></div><div><label>Dark</label><input id="td" inputmode="decimal"></div><div><label>Ειδικά</label><input id="ts" inputmode="decimal"></div></div>'+
+ '<label>Προϊόντα με το «Ειδικά» απόβαρο (Dark)</label><input id="sp"><label>Ξανθά με μικρό κουτάκι (απόβαρο όπως τα Dark)</label><input id="sm"></div>'+
+ '<div class="card"><b>Αντίγραφο λιστών</b><p class="mut">Αντίγραψε τις λίστες για να τις στείλεις σε μένα ή να τις κρατήσεις σε μια σημείωση.</p><div class="row"><button class="btn" id="cb">Αντιγραφή λιστών</button></div></div>'+
+ '<div class="card"><b>Τελείωσαν παλιότερα (δεν ξαναμπαίνουν)</b><p id="pv" class="mut"></p><div class="row"><button class="btn sec" id="cl">Καθαρισμός</button></div></div>';
+ $("#a").value=S.blondTxt;$("#b").value=S.darkTxt;$("#tb").value=S.tb;$("#td").value=S.td;$("#ts").value=S.ts;$("#sp").value=S.special;$("#sm").value=S.small||"";
+ const pv=()=>{$("#pv").textContent=S.prev.length?S.prev.join(", "):"Κανένα";};pv();
+ [["a","blondTxt"],["b","darkTxt"],["tb","tb"],["td","td"],["ts","ts"],["sp","special"],["sm","small"]].forEach(([id,k])=>{$("#"+id).oninput=e=>{S[k]=e.target.value;save();};});
+ $("#cl").onclick=()=>{S.prev=[];save();pv();};
+ $("#cb").onclick=async()=>{const t="ΞΑΝΘΑ\n"+S.blondTxt+"\n\nDARK\n"+S.darkTxt;try{await navigator.clipboard.writeText(t);$("#cb").textContent="Αντιγράφηκε";}catch(e){$("#cb").textContent="Δεν αντιγράφηκε";}};
+}
+setTab("w");
+pull().then(()=>{if(tab==="w"||tab==="f")render();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull().then(()=>{if(tab==="w"&&!(document.activeElement&&document.activeElement.tagName==="INPUT"))render();});});
+</script>
+</body>
+</html>
