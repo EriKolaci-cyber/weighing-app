@@ -1,29 +1,98 @@
 # Product Weighing Management App
 
-A web app for recording product weights and calculating net quantities during daily weighing, with product history, daily tracking and Telegram delivery of the final list.
-
-## Features
-- Record gross weight per product and calculate net quantity (tare is subtracted automatically)
-- Two product lists with separate tare weights, fixed-weight items and extra products
-- Product history and daily tracking
-- Final list that can be copied or sent to a Telegram group through the Telegram Bot API
-- Data stored in the browser (localStorage), with optional sync to Firebase Realtime Database
+A responsive browser application for recording product weights, subtracting container tare, tracking daily progress and preparing a final report for copying or Telegram delivery.
 
 ## Live demo
+
 https://erikolaci-cyber.github.io/weighing-app/
 
-The demo uses fictional products and a demo Telegram group. Messages sent from the demo start with "Demo". Settings PIN: `1234`.
+The published demo uses fictional products, a demo Telegram group and a demo-only PIN (`1234`). Do not enter real business, customer or personal data. Any Telegram credential placed in a public browser repository is visible to visitors; use only a dedicated throwaway demo bot and group. For a private deployment, send through the optional Cloudflare Worker and keep credentials in Worker secrets.
 
-## How to run
-1. Download or clone this repository.
-2. Open `index.html` in your browser.
+## Features
+
+- Ordered product catalogs for Blond and Dark categories
+- Gross-to-net weight calculation using category-specific tare rules
+- Fixed-weight products, additional products and special-container tare rules
+- Daily progress, undo history, finished-product tracking and previous-weight comparisons
+- Fruit-bowl checklist included in the final report
+- Copyable final report and optional Telegram delivery
+- Browser persistence with optional Firebase Realtime Database synchronization
+- PIN-protected demo settings screen
+
+## Technology
+
+HTML, CSS and vanilla JavaScript. Integrations use the Telegram Bot API, optional Cloudflare Workers and optional Firebase Realtime Database REST API.
+
+## Project structure
+
+```text
+weighing-app/
+├── index.html
+├── css/
+│   └── style.css
+├── js/
+│   ├── app.js                         # application composition and UI lifecycle
+│   ├── config.js                      # local demo configuration
+│   ├── config.example.js              # configuration template
+│   ├── domain/
+│   │   ├── catalog.js                 # ordered product catalog and selection
+│   │   ├── format.js                  # numeric and text formatting
+│   │   ├── report.js                  # final report generation
+│   │   ├── tare-policy.js             # tare strategies by product category
+│   │   └── weighing-store.js          # application state and migration
+│   ├── services/
+│   │   ├── firebase-sync.js           # optional remote synchronization
+│   │   ├── local-storage-repository.js# browser persistence adapter
+│   │   └── telegram-client.js         # Telegram transport
+│   └── views/
+│       ├── view.js                    # abstract screen contract
+│       ├── weigh-view.js              # weighing workflow
+│       ├── final-view.js              # final report and delivery
+│       ├── settings-view.js           # settings editor
+│       └── pin-view.js                # settings access screen
+├── worker/
+│   └── worker.js                      # optional Cloudflare Worker proxy
+├── docs/
+│   └── TEST_CASES.md
+├── LICENSE
+└── README.md
+```
+
+## Architecture and design decisions
+
+| Abstraction / pattern | Implementation | Responsibility |
+|---|---|---|
+| Abstract base class + inheritance | `View` → `WeighView`, `FinalView`, `SettingsView`, `PinView` | Defines a common rendering contract for screens |
+| Repository | `LocalStorageRepository` | Isolates browser storage reads and writes from application logic |
+| Store | `WeighingStore` | Owns defaults, persisted state and legacy-ID normalization |
+| Strategy | `TareStrategy` → `BlondTareStrategy`, `DarkTareStrategy` | Encapsulates category-specific tare calculations |
+| Strategy selection | `TarePolicy` | Selects the tare calculation strategy for a product group |
+| Service layer | `TelegramClient`, `FirebaseSync` | Keeps external integrations separate from UI components |
+| Composition root | `WeighingApp` in `app.js` | Connects views, services and application lifecycle |
+| Domain services | `Catalog`, `Format`, `Report` | Encapsulates product selection, formatting and report generation |
+
+The design uses inheritance where screens share a real rendering contract and Strategy where tare rules vary by product category. It avoids adding inheritance solely for appearance.
+
+## Run locally
+
+1. Download or clone the repository.
+2. Open `index.html` in a modern browser.
+3. The app stores its working state in that browser's `localStorage`.
 
 ## Configuration
-Near the top of the script in `index.html`:
-- `TG_TOKEN`, `TG_CHAT`: Telegram bot token and group chat id (this demo uses a throwaway bot and a demo group)
-- `DB_URL`: Firebase Realtime Database URL (leave empty to use browser storage only)
 
-Anything in a public front-end file is visible to everyone, so use a dedicated demo bot and group, and never put real or private keys here. For production use, keep the token on a backend.
+`js/config.example.js` documents the supported configuration keys. `js/config.js` contains the demo configuration used by the published demo.
 
-## Note
-This project was created with AI-assisted tools as part of my transition into software testing and QA.
+- `TG_PROXY`: optional URL of the Cloudflare Worker proxy.
+- `TG_TOKEN` and `TG_CHAT`: demo-only direct Telegram credentials. Public frontend values are not secrets.
+- `DB_URL`: optional Firebase Realtime Database URL. Leave empty to keep data in browser storage only.
+
+For a private deployment, do not commit real credentials. Configure the Telegram bot token and chat ID as Cloudflare Worker secrets and set `TG_PROXY` in the frontend configuration.
+
+## QA and testing
+
+Manual test cases are maintained in [`docs/TEST_CASES.md`](docs/TEST_CASES.md). They remain marked **Not run** until a person executes them in the browser. Syntax validation is not a substitute for end-to-end testing.
+
+## Project note
+
+This is a portfolio/demo project created with AI-assisted development. Product names and sample values are fictional.
