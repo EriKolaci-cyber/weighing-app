@@ -89,9 +89,6 @@ The design uses inheritance where screens share a real rendering contract and St
 
 For a private deployment, do not commit real credentials. Configure the Telegram bot token and chat ID as Cloudflare Worker secrets and set `TG_PROXY` in the frontend configuration.
 
-## QA and testing
-
-Manual test cases are maintained in [`docs/TEST_CASES.md`](docs/TEST_CASES.md). They remain marked **Not run** until a person executes them in the browser. Syntax validation is not a substitute for end-to-end testing.
 
 ## Project note
 
