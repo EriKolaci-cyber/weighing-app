@@ -1,7 +1,15 @@
 "use strict";
 
-/** Weighing screen: record the gross weight of each product, with fruit counters and order buttons. */
+/** Weighing screen: the scale comes first; starting order, progress, fruit and extra products are small options. */
 class WeighView extends View {
+  /** Names of the side options that are open; kept while the screen is redrawn. */
+  #open=new Set();
+
+  /** A side option: one line with its current state, which opens to show its content. */
+  option(id,title,state,content) {
+    return'<details class="opt" data-id="'+id+'"'+(this.#open.has(id)?" open":"")+'><summary>'+title+'<span id="st-'+id+'">'+state+'</span></summary><div class="in">'+content+'</div></details>';
+  }
+
   render() {
     const all=Catalog.activeProducts().length,pend=pending(),cur=pend[0];
     let h="";
@@ -10,25 +18,27 @@ class WeighView extends View {
       return;
     }
     if (!cur) {
-      h='<div class="card main"><h2>Τελείωσαν όλα</h2><p class="mut">Δες την τελική λίστα.</p></div>';
+      h='<div class="card main"><h2>Τελείωσαν όλα</h2><p class="mut">Δες την τελική λίστα.</p>'+this.undoButton()+'</div>';
     }  else {
       const tare=tareFor(cur),done=all-pend.length;
-      h='<div class="card main"><div class="mut">'+(cur.g==="B"?"Ξανθά":"Dark")+" · "+(done+1)+" από "+all+'</div><h2>'+esc(cur.name)+'</h2><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="'+all+'" aria-valuenow="'+done+'" aria-label="Πρόοδος"><i style="width:'+done/all*100+'%"></i></div>';
+      h='<div class="card main"><div class="top"><div class="mut">'+(cur.g==="B"?"Ξανθά":"Dark")+" · "+(done+1)+" από "+all+'</div>'+this.orderCard()+'</div><h2>'+esc(cur.name)+'</h2><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="'+all+'" aria-valuenow="'+done+'" aria-label="Πρόοδος"><i style="width:'+done/all*100+'%"></i></div>';
       if (cur.fixed!==null) {
         h+='<p>Σταθερό βάρος: <b>'+fmt(cur.fixed)+' γρ.</b></p><div class="row"><button class="btn" id="okfix">Καταγραφή</button><button class="btn sec" id="end">Τελείωσε</button></div>';
       } else {
         h+=ScaleDial.markup(tare)+'<label for="g">Μικτό βάρος ζυγαριάς (γρ.)</label><input class="big" id="g" inputmode="decimal" autocomplete="off" placeholder="0">'+ '<div class="net" id="net" role="status"></div>'+ '<div class="row"><button class="btn" id="ok">Καταγραφή</button><button class="btn sec" id="end">Τελείωσε</button></div>';
       }
-      h+='</div>';
+      h+=this.undoButton()+'</div>';
     }
     const recd=shown();
-    if (recd.length||S.fin.length||S.hist.length) {
-      h+='<div class="card"><b>Μέχρι τώρα</b><ul>'+recd.map(it=>'<li>'+esc(it.name)+' — '+fmt(S.rec[it.id])+' γρ.</li>').join("")+'</ul>'+ (S.fin.length?'<p class="mut">Τελείωσε: '+S.fin.map(f=>esc(f.name)).join(", ")+'</p>':"")+ '<div class="row"><button class="btn sec" id="undo">Αναίρεση τελευταίου</button></div></div>';
+    h+='<aside class="opts">';
+    if (recd.length||S.fin.length) {
+      h+=this.option("done","Μέχρι τώρα",recd.length+" από "+all,'<ul>'+recd.map(it=>'<li>'+esc(it.name)+'<b>'+fmt(S.rec[it.id])+' γρ.</b></li>').join("")+'</ul>'+ (S.fin.length?'<p class="mut">Τελείωσε: '+S.fin.map(f=>esc(f.name)).join(", ")+'</p>':""));
     }
-    h+=this.fruitCard();
-    h+='<div class="card"><b>+ Έξτρα προϊόν</b><label for="eg">Κατηγορία</label><select id="eg"><option value="B">Ξανθά</option><option value="D">Dark</option></select><label for="en">Όνομα</label><input id="en" autocomplete="off"><label for="ew">Μικτό βάρος (γρ.)</label><input id="ew" inputmode="decimal" autocomplete="off"><div class="net" id="enet"></div><div class="row"><button class="btn" id="eadd">Καταγραφή έξτρα</button></div></div>';
-    h=this.orderCard()+h;
+    h+=this.option("fruit","Φρουτ μπολ",this.fruitState(),this.fruitCard());
+    h+=this.option("extra","Έξτρα προϊόν","Προσθήκη",'<label for="eg">Κατηγορία</label><select id="eg"><option value="B">Ξανθά</option><option value="D">Dark</option></select><label for="en">Όνομα</label><input id="en" autocomplete="off"><label for="ew">Μικτό βάρος (γρ.)</label><input id="ew" inputmode="decimal" autocomplete="off"><div class="net" id="enet"></div><div class="row"><button class="btn" id="eadd">Καταγραφή έξτρα</button></div>')+'</aside>';
     this.root.innerHTML=h;
+    this.root.querySelectorAll(".opt").forEach(d=>d.ontoggle=()=>this.#open[d.open?"add":"delete"](d.dataset.id));
+    if ($("#undo"))$("#undo").onclick=undo;
     this.bindFruit();
     const eg=$("#eg"),en=$("#en"),ew=$("#ew"),enet=$("#enet");
     const ecalc=()=> {
@@ -53,6 +63,7 @@ class WeighView extends View {
         return;
       }
       if (n===null||!(n>=0))return;
+      this.#open.delete("extra");
       // Weighing a product again brings it back to the daily list.
       S.prev=S.prev.filter(p=>p.toLowerCase()!==name.toLowerCase());
       const ex=items().find(it=>it.g===eg.value&&it.fixed===null&&it.name.toLowerCase()===name.toLowerCase());
@@ -139,8 +150,10 @@ class WeighView extends View {
       save();
       render();
     };
-    const u=$("#undo");
-    if (u)u.onclick=undo;
+  }
+
+  undoButton() {
+    return S.hist.length?'<button class="quiet" id="undo">Αναίρεση τελευταίου</button>':"";
   }
 
   /** Error markup for a net weight, or an empty string when it is valid. */
@@ -175,9 +188,9 @@ class WeighView extends View {
 
   fruitInner() {
     const f=S.fruit||{};
-    const yn=(k,v)=>'<div class="row" style="margin:6px 0"><button class="btn'+(v==="Ναι"?"":" sec")+'" data-k="'+k+'" data-v="Ναι">Ναι</button><button class="btn'+(v==="Όχι"?"":" sec")+'" data-k="'+k+'" data-v="Όχι">Όχι</button></div>';
+    const yn=(k,v)=>'<div class="pills"><button aria-pressed="'+(v==="Ναι")+'" data-k="'+k+'" data-v="Ναι">Ναι</button><button aria-pressed="'+(v==="Όχι")+'" data-k="'+k+'" data-v="Όχι">Όχι</button></div>';
     const nm=(id,l,v)=>'<label for="'+id+'">'+l+'</label><input id="'+id+'" inputmode="numeric" value="'+esc(v||"")+'" placeholder="0" autocomplete="off">';
-    let h='<div class="card"><b>Φρούτ μπολ</b><label>Έχει φρούτα έτοιμα;</label>'+yn("fr",f.fr);
+    let h='<label>Έχει φρούτα έτοιμα;</label>'+yn("fr",f.fr);
     if (f.fr==="Ναι")h+=nm("rana","Έτοιμοι ανανάδες (πόσοι)",f.rana)+nm("rgr","Έτοιμα γκρέιπφρουτ (πόσα)",f.rgr);
     if (f.fr==="Όχι") {
       h+='<label>Πετάξαμε φρούτα;</label>'+yn("th",f.th);
@@ -185,7 +198,12 @@ class WeighView extends View {
       h+='<label>Έχουμε άλλα, που δεν είναι έτοιμα;</label>'+yn("nr",f.nr);
       if (f.nr==="Ναι")h+=nm("nana","Όχι έτοιμοι ανανάδες (πόσοι)",f.nana)+nm("ngr","Όχι έτοιμα γκρέιπφρουτ (πόσα)",f.ngr);
     }
-    return h+'</div>';
+    return h;
+  }
+
+  fruitState() {
+    const fr=(S.fruit||{}).fr;
+    return fr==="Ναι"?"Έτοιμα":fr==="Όχι"?"Όχι έτοιμα":"Δεν ορίστηκε";
   }
 
   fruitCard() {
@@ -201,6 +219,7 @@ class WeighView extends View {
         S.fruit[b.dataset.k]=b.dataset.v;
         save();
         c.innerHTML=this.fruitInner();
+        $("#st-fruit").textContent=this.fruitState();
         this.bindFr();
       };
     });
@@ -215,7 +234,7 @@ class WeighView extends View {
 
   orderCard() {
     const f=S.first==="D"?"D":"B";
-    return'<div class="row" style="margin:0 0 12px"><button class="btn'+(f==="B"?"":" sec")+'" id="ob">Ξεκινά με ξανθά</button><button class="btn'+(f==="D"?"":" sec")+'" id="od">Ξεκινά με Dark</button></div>';
+    return'<div class="pills" role="group" aria-label="Με ποια κατηγορία ξεκινά η ζύγιση"><button aria-pressed="'+(f==="B")+'" id="ob">Ξανθά πρώτα</button><button aria-pressed="'+(f==="D")+'" id="od">Dark πρώτα</button></div>';
   }
 
   bindFruit() {
