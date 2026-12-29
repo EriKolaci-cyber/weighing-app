@@ -50,9 +50,11 @@ async function push() {
     blondTxt:S.blondTxt,darkTxt:S.darkTxt,small:S.small||"",special:S.special||""
   });
 }
+/** Loads the shared lists; resolves to true when they changed. */
 async function pull() {
+  const lists=()=>JSON.stringify([S.blondTxt,S.darkTxt,S.small,S.special]),before=lists();
   const result=await sync.pull();
-  if (!result)return;
+  if (!result)return false;
   synced=true;
   const d=result.data;
   if (d&&typeof d.darkTxt==="string") {
@@ -66,6 +68,7 @@ async function pull() {
   } else {
     await push();
   }
+  return lists()!==before;
 }
 function save() {
   store.save();
@@ -125,13 +128,14 @@ class WeighingApp {
   start() {
     document.querySelectorAll("nav button").forEach(b => b.onclick = () => this.setTab(b.dataset.t));
     this.setTab("w");
-    pull().then(() => {
-      if (tab === "w" || tab === "f") render();
+    const refresh = () => pull().then(changed => {
+      // Never redraw over a weight or a name that is being typed.
+      const typing = [...document.querySelectorAll("#v input")].some(i => i.value || i === document.activeElement);
+      if (changed && (tab === "w" || tab === "f") && !typing) render();
     });
+    refresh();
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) pull().then(() => {
-        if (tab === "w" && !(document.activeElement && document.activeElement.tagName === "INPUT")) render();
-      });
+      if (!document.hidden) refresh();
     });
   }
 }

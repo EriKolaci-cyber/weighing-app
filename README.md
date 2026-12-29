@@ -2,6 +2,13 @@
 
 A responsive browser application for recording product weights, subtracting container tare, tracking daily progress and preparing a final report for copying or Telegram delivery.
 
+[![Tests](https://github.com/EriKolaci-cyber/weighing-app/actions/workflows/tests.yml/badge.svg)](https://github.com/EriKolaci-cyber/weighing-app/actions/workflows/tests.yml)
+
+<p>
+<img src="docs/images/desktop.jpg" alt="Weighing screen on a desktop screen" width="74%">
+<img src="docs/images/mobile.jpg" alt="Weighing screen on a phone" width="21.4%">
+</p>
+
 ## Live demo
 
 https://erikolaci-cyber.github.io/weighing-app/
@@ -11,6 +18,7 @@ The published demo uses fictional products, a demo Telegram group and a demo-onl
 ## Features
 
 - Ordered product catalogs for Blond and Dark categories
+- Live scale dial that separates tare from net weight while the value is typed
 - Gross-to-net weight calculation using category-specific tare rules
 - Fixed-weight products, additional products and special-container tare rules
 - Daily progress, undo history, finished-product tracking and previous-weight comparisons
@@ -47,13 +55,18 @@ weighing-app/
 │   └── views/
 │       ├── view.js                    # abstract screen contract
 │       ├── weigh-view.js              # weighing workflow
+│       ├── scale-dial.js              # live dial of the weighing screen
 │       ├── final-view.js              # final report and delivery
 │       ├── settings-view.js           # settings editor
 │       └── pin-view.js                # settings access screen
 ├── worker/
 │   └── worker.js                      # optional Cloudflare Worker proxy
 ├── docs/
+│   ├── images/
+│   ├── ARCHITECTURE.md
 │   └── TEST_CASES.md
+├── tests/                             # test harness, runner and domain tests
+├── CHANGELOG.md
 ├── LICENSE
 └── README.md
 ```
@@ -89,6 +102,9 @@ The design uses inheritance where screens share a real rendering contract and St
 
 For a private deployment, do not commit real credentials. Configure the Telegram bot token and chat ID as Cloudflare Worker secrets and set `TG_PROXY` in the frontend configuration.
 
+## Testing
+- **Automated:** 17 tests cover number input, the product queue, tare rules, the report and saved-data migration. Run them with `node tests/run.mjs` (Node 22, no packages to install) or open `tests/index.html` through a local web server. GitHub Actions runs them on every push.
+- **Manual:** [`docs/TEST_CASES.md`](docs/TEST_CASES.md) lists the browser checks with their latest results, including the ones that have not been run.
 
 ## Project note
 
