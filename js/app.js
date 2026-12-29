@@ -93,9 +93,7 @@ const fruitCard = (...args) => views.w.fruitCard(...args);
 const bindFr = (...args) => views.w.bindFr(...args);
 const orderCard = (...args) => views.w.orderCard(...args);
 const bindFruit = (...args) => views.w.bindFruit(...args);
-const prevW = (...args) => views.w.prevW(...args);
 const bake = (...args) => views.w.bake(...args);
-const pwHtml = (...args) => views.w.pwHtml(...args);
 const views = {
   w: new WeighView(), f: new FinalView(), s: new SettingsView(), pin: new PinView()
 };
@@ -109,13 +107,19 @@ class WeighingApp {
     if (target !== "s") unlocked = false;
     tab = target;
     armed = false;
+    this.entering = true;
     document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === target));
     this.render();
   }
 
   render() {
-    if (tab === "s" && !unlocked) return this.views.pin.render();
-    this.views[tab].render();
+    const root = $("#v");
+    root.classList.toggle("weigh", tab === "w");
+    if (tab === "s" && !unlocked) this.views.pin.render();
+    else this.views[tab].render();
+    // Entrance motion plays when a tab opens, not after every weighing.
+    root.classList.remove("enter");
+    if (this.entering) { void root.offsetWidth; root.classList.add("enter"); this.entering = false; }
   }
 
   start() {

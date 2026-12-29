@@ -7,15 +7,15 @@ class Catalog {
       const i=l.lastIndexOf("=");
       let name=l,fixed=null;
       if (i>0) {
-        const f=num(l.slice(i+1));
+        const f=Format.parseTenths(l.slice(i+1));
         if (!isNaN(f)) {
           name=l.slice(0,i).trim();
           fixed=f;
         }
       }
       const m=name.match(/[—–-]\s*([\d.,]+)\s*γρ\.?\s*$/i);
-      const pv=m?num(m[1]):NaN;
-      name=cl(name);
+      const pv=m?Format.parseTenths(m[1]):NaN;
+      name=Format.cleanName(name);
       return {
         id:g+"|"+name,g,name,fixed,pv
       };
@@ -36,8 +36,21 @@ class Catalog {
   }
 
   static pendingProducts() {
-    const p=Catalog.previousNames(),fin=new Set(S.fin.map(f=>f.id));
-    return Catalog.products().filter(it=>!(it.id in S.rec)&&!fin.has(it.id));
+    const fin=new Set(S.fin.map(f=>f.id));
+    return Catalog.activeProducts().filter(it=>!(it.id in S.rec)&&!fin.has(it.id));
+  }
+
+  /** Today's products: blond ones that ran out on an earlier day stay out until they are weighed again. */
+  static activeProducts() {
+    const previous=Catalog.previousNames();
+    return Catalog.products().filter(it=>it.id in S.rec||it.g!=="B"||!previous.has(it.name.toLowerCase()));
+  }
+
+  /** The last known weight, from the list text or from an earlier day; undefined when there is none. */
+  static previousWeight(it) {
+    if (typeof it.pv==="number"&&!isNaN(it.pv))return it.pv;
+    const v=S.last&&S.last[it.name.toLowerCase()];
+    return typeof v==="number"?v:undefined;
   }
 
   static tareOf(product) {
