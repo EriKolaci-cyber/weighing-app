@@ -131,3 +131,6 @@ For a private deployment, do not commit real credentials. Configure the Telegram
 ## Project note
 
 This is a portfolio/demo project created with AI-assisted development. Product names and sample values are fictional.
+
+## License
+[MIT](LICENSE)
