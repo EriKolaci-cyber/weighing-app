@@ -73,6 +73,28 @@ weighing-app/
 
 ## Architecture and design decisions
 
+Screens and tare rules are two separate class hierarchies, each with an abstract base class:
+
+```mermaid
+classDiagram
+  class View {
+    <<abstract>>
+    render()*
+  }
+  class TareStrategy {
+    <<abstract>>
+    calculate()*
+  }
+  View <|-- WeighView
+  View <|-- FinalView
+  View <|-- SettingsView
+  View <|-- PinView
+  WeighView --> ScaleDial : updates
+  TareStrategy <|-- BlondTareStrategy
+  TareStrategy <|-- DarkTareStrategy
+  TarePolicy --> TareStrategy : selects
+```
+
 | Abstraction / pattern | Implementation | Responsibility |
 |---|---|---|
 | Abstract base class + inheritance | `View` → `WeighView`, `FinalView`, `SettingsView`, `PinView` | Defines a common rendering contract for screens |
