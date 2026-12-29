@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+### Security
+- Removed the revoked demo Telegram token; sending is turned off in the public demo
+
 ## 2.0.0
 
 ### Added

@@ -11,7 +11,7 @@ Manual checks in the desktop app's built-in Chromium browser, last run on 2026-1
 | TC-05 | Flow | Complete both product lists (Ξανθά and Dark) | Progress counter reaches the end and the final list is available | Pass |
 | TC-06 | Extras | Add an extra product with name and gross weight | Extra product appears in the final list | Partial: recorded and undone |
 | TC-07 | Final list | Open Τελική λίστα and copy it | List shows all recorded products with net weights; copy puts the text on the clipboard | Not run |
-| TC-08 | Telegram | Send the final list | Message "Στάλθηκε στο Telegram ✓" appears and the demo group receives a message starting with "Demo" | Not run |
+| TC-08 | Telegram | Press send in the published demo, where Telegram is not configured | A message says that sending is turned off and suggests copying | Pass |
 | TC-09 | Telegram | Disconnect from the internet and send | A clear "not sent" message is shown; data is not lost | Pass (simulated network error) |
 | TC-10 | Settings | Open Ρυθμίσεις with the wrong PIN, then with 1234 | Wrong PIN is rejected; correct PIN opens the settings | Pass |
 | TC-11 | Persistence | Record weights and reload the page | Recorded data is still there | Pass |

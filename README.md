@@ -13,7 +13,7 @@ A responsive browser application for recording product weights, subtracting cont
 
 https://erikolaci-cyber.github.io/weighing-app/
 
-The published demo uses fictional products, a demo Telegram group and a demo-only PIN (`1234`). Do not enter real business, customer or personal data. Any Telegram credential placed in a public browser repository is visible to visitors; use only a dedicated throwaway demo bot and group. For a private deployment, send through the optional Cloudflare Worker and keep credentials in Worker secrets.
+The published demo uses fictional products and a demo-only PIN (`1234`). Do not enter real business, customer or personal data. Telegram sending is turned off in the demo, because a token in a public front end is visible to everyone. For a private deployment, send through the optional Cloudflare Worker and keep credentials in Worker secrets.
 
 ## Features
 
@@ -119,7 +119,7 @@ The design uses inheritance where screens share a real rendering contract and St
 `js/config.example.js` documents the supported configuration keys. `js/config.js` contains the demo configuration used by the published demo.
 
 - `TG_PROXY`: optional URL of the Cloudflare Worker proxy.
-- `TG_TOKEN` and `TG_CHAT`: demo-only direct Telegram credentials. Public frontend values are not secrets.
+- `TG_TOKEN` and `TG_CHAT`: direct Telegram credentials for local tests only; empty in the published demo.
 - `DB_URL`: optional Firebase Realtime Database URL. Leave empty to keep data in browser storage only.
 
 For a private deployment, do not commit real credentials. Configure the Telegram bot token and chat ID as Cloudflare Worker secrets and set `TG_PROXY` in the frontend configuration.
