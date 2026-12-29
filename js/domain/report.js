@@ -17,20 +17,19 @@ class Report {
 
   static finalParts() {
     const d=new Date().toLocaleDateString("el-GR");
-    const rows=g=>shown().filter(it=>it.g===g).map(it=>it.name+" — "+fmt(S.rec[it.id])+" γρ.");
     const fin=S.fin.filter(x=>String(x.id).startsWith("B|")).map(x=>x.name);
     const f=S.fruit||{};
     const hasF=!!(f.fr||f.th||f.nr);
-    const rows2=g=>shown().filter(it=>it.g===g).map(it=> {
-      let s=it.name+" — "+fmt(S.rec[it.id])+" γρ.";
-      const pv=prevW(it);
+    const rows=g=>Catalog.recordedProducts().filter(it=>it.g===g).map(it=> {
+      let s=it.name+" — "+Format.formatTenths(S.rec[it.id])+" γρ.";
+      const pv=Catalog.previousWeight(it);
       if (typeof pv==="number"&&!isNaN(pv)) {
         const df=S.rec[it.id]-pv;
-        if (Math.abs(df)>=40)s+=" ("+(df>0?"+":"")+fmt(df)+")";
+        if (Math.abs(df)>=40)s+=" ("+(df>0?"+":"")+Format.formatTenths(df)+")";
       }
       return s;
     });
-    const b=rows2("B"),dk=rows2("D");
+    const b=rows("B"),dk=rows("D");
     const l=[];
     if (b.length||fin.length) {
       l.push("Ξανθά",...b);
@@ -42,7 +41,7 @@ class Report {
     }
     if (hasF) {
       if (l.length)l.push("");
-      l.push("Φρούτ μπολ:",...fruitLines());
+      l.push("Φρούτ μπολ:",...Report.fruitLines());
     }
     if (!l.length)return [];
     l.push("","Ημερομηνία: "+d);
